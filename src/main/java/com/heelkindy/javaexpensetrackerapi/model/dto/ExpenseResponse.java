@@ -1,16 +1,18 @@
 package com.heelkindy.javaexpensetrackerapi.model.dto;
 
+import com.heelkindy.javaexpensetrackerapi.model.entity.ExpenseCategory;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public class ExpensesResponse {
+public class ExpenseResponse {
     private Long id;
     private String title;
     private BigDecimal amount;
     private LocalDate date;
-    private String category;
+    private ExpenseCategory category;
 
-    public ExpensesResponse(Long id, String title, BigDecimal amount, LocalDate date, String category) {
+    public ExpenseResponse(Long id, String title, BigDecimal amount, LocalDate date, ExpenseCategory category) {
         this.id = id;
         this.title = title;
         this.amount = amount;
@@ -38,7 +40,7 @@ public class ExpensesResponse {
         this.amount = amount;
     }
 
-    public String getCategory() {
+    public ExpenseCategory getCategory() {
         return category;
     }
 }

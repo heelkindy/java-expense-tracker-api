@@ -1,4 +1,16 @@
-FROM ubuntu:latest
-LABEL authors="heelkindy"
+services:
+  postgres:
+    image: postgres:16-alpine # Sử dụng phiên bản nhẹ của Postgres
+    container_name: expense-tracker-pg-db
+    environment:
+      POSTGRES_USER: admin # Tên người dùng database
+      POSTGRES_PASSWORD: ADMIN123 # Mật khẩu database
+      POSTGRES_DB: expense_tracker_db # Tên database
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
 
-ENTRYPOINT ["top", "-b"]
+volumes:
+  postgres_data:

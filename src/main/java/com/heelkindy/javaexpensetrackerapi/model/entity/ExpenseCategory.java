@@ -1,4 +1,11 @@
 package com.heelkindy.javaexpensetrackerapi.model.entity;
 
-public class ExpenseCategory {
+public enum ExpenseCategory {
+    GROCERIES,
+    LEISURE,
+    ELECTRONICS,
+    UTILITIES,
+    CLOTHING,
+    HEALTH,
+    OTHERS
 }
