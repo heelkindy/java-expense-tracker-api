@@ -6,7 +6,10 @@ import com.heelkindy.javaexpensetrackerapi.model.dto.ExpenseResponse;
 import com.heelkindy.javaexpensetrackerapi.model.dto.SummaryResponse;
 import com.heelkindy.javaexpensetrackerapi.model.entity.Expense;
 import com.heelkindy.javaexpensetrackerapi.model.entity.ExpenseCategory;
+import com.heelkindy.javaexpensetrackerapi.model.entity.User;
 import com.heelkindy.javaexpensetrackerapi.repository.ExpenseRepository;
+import com.heelkindy.javaexpensetrackerapi.repository.UserRepository;
+import com.heelkindy.javaexpensetrackerapi.security.SecurityUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -18,17 +21,28 @@ import java.util.List;
 @Service
 public class ExpenseService {
     private final ExpenseRepository expenseRepository;
+    private final UserRepository userRepository;
 
-    public ExpenseService(ExpenseRepository expenseRepository) {
+    public ExpenseService(ExpenseRepository expenseRepository, UserRepository userRepository) {
         this.expenseRepository = expenseRepository;
+        this.userRepository = userRepository;
+    }
+
+    private User getCurrentUser() {
+        String username = SecurityUtils.getCurrentUsername();
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user not found: " + username));
     }
 
     public ExpenseResponse create(ExpenseRequest request) {
+        User currentUser = getCurrentUser();
+
         Expense expense = new Expense(
                 request.getTitle(),
                 request.getAmount(),
                 request.getDate(),
-                request.getCategory()
+                request.getCategory(),
+                currentUser
         );
 
         Expense saved = expenseRepository.save(expense);
@@ -36,29 +50,30 @@ public class ExpenseService {
     }
 
     public List<ExpenseResponse> getAll() {
-        return expenseRepository.findAll()
+        User currentUser = getCurrentUser();
+        return expenseRepository.findByUser(currentUser)
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     public ExpenseResponse getById(Long id) {
-        Expense expense = expenseRepository.findById(id)
-                .orElseThrow(() -> new ExpenseNotFoundException(id));
+        Expense expense = findOwnedExpenseOrThrow(id);
         return this.toResponse(expense);
     }
 
     public List<ExpenseResponse> getFiltered(ExpenseCategory category, LocalDate startDate, LocalDate endDate) {
+        User currentUser = getCurrentUser();
         List<Expense> expenses;
 
         if (category != null && startDate != null && endDate != null) {
-            expenses = expenseRepository.findByCategoryAndDateBetween(category, startDate, endDate);
+            expenses = expenseRepository.findByUserAndCategoryAndDateBetween(currentUser, category, startDate, endDate);
         } else if (category != null) {
-            expenses = expenseRepository.findByCategory(category);
+            expenses = expenseRepository.findByUserAndCategory(currentUser, category);
         } else if (startDate != null && endDate != null) {
-            expenses = expenseRepository.findByDateBetween(startDate, endDate);
+            expenses = expenseRepository.findByUserAndDateBetween(currentUser, startDate, endDate);
         } else {
-            expenses = expenseRepository.findAll();
+            expenses = expenseRepository.findByUser(currentUser);
         }
 
         return expenses.stream()
@@ -67,6 +82,7 @@ public class ExpenseService {
     }
 
     public SummaryResponse getSummary(String period, LocalDate customStart, LocalDate customEnd) {
+        User currentUser = getCurrentUser();
         LocalDate start;
         LocalDate end = LocalDate.now();
         String label;
@@ -98,15 +114,14 @@ public class ExpenseService {
             }
         }
 
-        BigDecimal total = expenseRepository.sumAmountByDateBetween(start, end);
-        long count = expenseRepository.countByDateBetween(start, end);
+        BigDecimal total = expenseRepository.sumAmountByUserAndDateBetween(currentUser, start, end);
+        long count = expenseRepository.countByUserAndDateBetween(currentUser, start, end);
 
         return new SummaryResponse(label, total, count);
     }
 
     public ExpenseResponse update(Long id, ExpenseRequest request) {
-        Expense expense = expenseRepository.findById(id)
-                .orElseThrow(() -> new ExpenseNotFoundException(id));
+        Expense expense = findOwnedExpenseOrThrow(id);
 
         expense.setTitle(request.getTitle());
         expense.setAmount(request.getAmount());
@@ -118,10 +133,20 @@ public class ExpenseService {
     }
 
     public void deleted(Long id) {
-        if (!expenseRepository.existsById(id)) {
+        Expense expense = findOwnedExpenseOrThrow(id);
+        expenseRepository.delete(expense);
+    }
+
+    private Expense findOwnedExpenseOrThrow(Long id) {
+        User currentUser = getCurrentUser();
+        Expense expense = expenseRepository.findById(id)
+                .orElseThrow(() -> new ExpenseNotFoundException(id));
+
+        if (!expense.getUser().getId().equals(currentUser.getId())) {
             throw new ExpenseNotFoundException(id);
         }
-        expenseRepository.deleteById(id);
+
+        return expense;
     }
 
     private ExpenseResponse toResponse(Expense expense) {

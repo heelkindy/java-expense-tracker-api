@@ -26,14 +26,19 @@ public class Expense {
     @Column(nullable = false)
     private ExpenseCategory category;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
     public Expense() {
     }
 
-    public Expense(String title, BigDecimal amount, LocalDate date, ExpenseCategory category) {
+    public Expense(String title, BigDecimal amount, LocalDate date, ExpenseCategory category, User user) {
         this.title = title;
         this.amount = amount;
         this.date = date;
         this.category = category;
+        this.user = user;
     }
 
     // Getters và Setters
@@ -75,5 +80,13 @@ public class Expense {
 
     public void setCategory(ExpenseCategory category) {
         this.category = category;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 }
