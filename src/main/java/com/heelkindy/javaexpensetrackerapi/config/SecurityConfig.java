@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -33,10 +34,15 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable()) // Tắt CFRS vì đây là REST API stateless, không dùng session hay cookie
+                .csrf(AbstractHttpConfigurer::disable) // Tắt CFRS vì đây là REST API stateless, không dùng session hay cookie
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers("/api/auth/**").permitAll() // signup, login mở công khai
+                        .requestMatchers(
+                                "/actuator/**",
+                                "/livez",
+                                "/readyz"
+                        ).permitAll()
                         .anyRequest().authenticated() // Toàn bộ endpoint còn lại bắt buộc phải có token hợp lệ
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
