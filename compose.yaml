@@ -1,0 +1,82 @@
+name: spring-stack
+
+services:
+
+  app:
+    image: spring-api:${APP_VERSION:-v1}
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:${APP_PORT:-18080}:8080"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+      PORT: "8080"
+      SERVER_ADDRESS: "0.0.0.0"
+
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Password is required}
+
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0"
+    depends_on:
+      db:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8080/readyz || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+    networks:
+      - backend
+
+    stop_grace_period: 30s
+
+    mem_limit: 512m
+    cpus: 1.0
+
+  db:
+    image: postgres:16
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:15432:5432"
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password is required}
+
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgres-data:

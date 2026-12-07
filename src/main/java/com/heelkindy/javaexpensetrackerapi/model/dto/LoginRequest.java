@@ -3,10 +3,10 @@ package com.heelkindy.javaexpensetrackerapi.model.dto;
 import jakarta.validation.constraints.NotBlank;
 
 public class LoginRequest {
-    @NotBlank(message = "Username không được bỏ trống")
+    @NotBlank(message = "Username không được bỏ trống !")
     private String username;
 
-    @NotBlank(message = "Password không được bỏ trống")
+    @NotBlank(message = "Password không được bỏ trống !")
     private String password;
 
     public LoginRequest() {
