@@ -1,0 +1,8 @@
+services:
+  app:
+    environment:
+      SPRING_JPA_SHOW_SQL: "true"
+
+  db:
+    ports:
+      - "127.0.0.1:15432:5432"

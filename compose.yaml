@@ -46,13 +46,16 @@ services:
     mem_limit: 512m
     cpus: 1.0
 
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   db:
     image: postgres:16
 
     restart: unless-stopped
-
-    ports:
-      - "127.0.0.1:15432:5432"
 
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -70,6 +73,12 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
     networks:
       - backend
