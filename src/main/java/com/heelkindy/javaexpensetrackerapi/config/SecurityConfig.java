@@ -39,6 +39,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/auth/**").permitAll() // signup, login mở công khai
                         .requestMatchers(
+                                "/version",
                                 "/actuator/**",
                                 "/livez",
                                 "/readyz"
